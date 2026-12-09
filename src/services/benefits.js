@@ -101,7 +101,7 @@ export async function searchBenefits(input) {
   return { zip, data, distances };
 }
 
-export async function loadProgramDetails(programId, locationId) {
+export async function loadProgramDetails(programId, locationId, zip) {
   const client = getSupabase();
   const programs = getRows(await client.from("benefit_programs")
     .select("*").eq("id", programId));
@@ -118,22 +118,24 @@ export async function loadProgramDetails(programId, locationId) {
 
   let chosenId = null;
 
-  if (links.some((link) => link.location_id === locationId)) {
-    chosenId = locationId;
-  } else if (links.length > 0) {
-    chosenId = links[0].location_id;
-  }
-
   let location = null;
   let hours = [];
 
-  if (chosenId) {
+  if (links.length > 0) {
+    const locationIds = links.map((link) => link.location_id);
     const locations = getRows(await client.from("benefit_locations")
-      .select("*").eq("id", chosenId));
-    location = locations[0] || null;
+      .select("*").in("id", locationIds));
 
-    hours = getRows(await client.from("benefit_opening_hours")
-      .select("*").eq("location_id", chosenId));
+    location =
+      locations.find((place) => place.id === locationId) ||
+      locations.find((place) => place.searchable && zip && place.zipcode === zip) ||
+      locations.find((place) => place.searchable) ||
+      locations[0] || null;
+
+    if (location) {
+      hours = getRows(await client.from("benefit_opening_hours")
+        .select("*").eq("location_id", location.id));
+    }
   }
 
   return {

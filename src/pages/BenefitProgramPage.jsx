@@ -1,28 +1,37 @@
-//Item page for the results
+//Program page: a step-by-step guide to applying for one benefit program
+//Text comes from the benefit_programs table in Supabase
 
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import ResourceMap from '../components/ResourceMap';
-import placeholderImage from '../assets/placeholder-food.svg';
 import { loadProgramDetails } from '../services/benefits';
-import { DAYS } from '../utils/benefitLogic';
+import { loadCheckedDocuments, saveCheckedDocuments } from '../utils/storage';
 import './BenefitProgramPage.css';
 
-//This is a placeholder for certain info that we do not have yet
-const PLACEHOLDER_TEXT = 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolores consequatur ullam, ea ratione a quod voluptas harum alias, illo non blanditiis quia soluta aut in perspiciatis omnis quasi explicabo et!'
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const METHOD_LABELS = {
+    online: 'Online',
+    phone: 'By phone',
+    in_person: 'In person',
+    mail: 'By mail',
+    none_needed: 'Nothing to apply for',
+};
+
+const PROGRAM_NAMES = {
+    basic_food: 'Basic Food (SNAP/EBT)',
+};
 
 export default function BenefitProgramPage() {
     const { programId } = useParams();
     const [searchParams] = useSearchParams();
     const locationId = searchParams.get('location');
-    const backParameters = new URLSearchParams(searchParams);
-    backParameters.delete('location');
-    const backTo = '/benefits-results?' + backParameters.toString();
+    const zip = searchParams.get('zip') || '';
     const [response, setResponse] = useState(null);
 
     useEffect(() => {
         let active = true;
-        loadProgramDetails(programId, locationId)
+        loadProgramDetails(programId, locationId, zip)
             .then((details) => {
                 if (active) {
                     setResponse({ programId: programId, details: details });
@@ -36,9 +45,9 @@ export default function BenefitProgramPage() {
         return () => {
             active = false;
         };
-    }, [programId, locationId]);
+    }, [programId, locationId, zip]);
 
-    const backLink = <Link to={backTo}>Back to results</Link>;
+    const backLink = <Link to="/benefits-results">Back to results</Link>;
 
     if (!response || response.programId !== programId) {
         return <main>{backLink}<p>Loading...</p></main>;
@@ -51,64 +60,129 @@ export default function BenefitProgramPage() {
     }
 
     const { program, organization, location, hours } = response.details;
+    const steps = program.apply_steps || [];
 
-    return(
+    return (
         <main className="benefit-program">
             {backLink}
+
             <div className="benefit-program-layout">
                 <div className="benefit-program-content">
-                    <img className="benefit-program-photo" src={placeholderImage} alt="" />
-
                     <h1>{program.name || 'Name not available'}</h1>
-                    <p>Offered by: {organization && organization.name ? organization.name : 'Not available'}</p>
+                    <p className="benefit-program-org">Offered by {organization && organization.name ? organization.name : 'an organization we could not load'}</p>
+                    <p className="benefit-program-lead">{program.description || ''}</p>
 
-                    <h2>Details</h2>
-                    <p>{program.description || 'Not available'}</p>
+                    {program.apply_window && <p className="benefit-program-note">{program.apply_window}</p>}
+                    {program.unlocked_by && (
+                        <p className="benefit-program-note">
+                            This works with {PROGRAM_NAMES[program.unlocked_by] || 'another program'}.{' '}
+                            <Link to={'/benefits/' + program.unlocked_by}>See how to get it</Link>
+                        </p>
+                    )}
 
-                    <h2>How to apply</h2>
-                    <p>{PLACEHOLDER_TEXT}</p>
-
-                    <h2>Required documents</h2>
-                    <p>{PLACEHOLDER_TEXT}</p>
+                    <h2>What you get</h2>
+                    <p>{program.benefit_value || 'Not available'}</p>
 
                     <h2>Who can get it</h2>
-                    <p>{PLACEHOLDER_TEXT}</p>
+                    <p>{program.who_qualifies || 'Not available'}</p>
+
+                    <h2>How to apply</h2>
+                    <MethodList methods={program.apply_methods} />
+                    {steps.length > 0 ? (
+                        <ol className="benefit-program-steps">
+                            {steps.map((step) => <li key={step}>{step}</li>)}
+                        </ol>
+                    ) : <p>Not available</p>}
+                    {program.time_to_apply && <p><strong>How long it takes:</strong> {program.time_to_apply}</p>}
+
+                    <h2>Documents to have ready</h2>
+                    <DocumentChecklist key={program.id} programId={program.id} documents={program.documents} />
                 </div>
-                <div className="benefit-program-sidebar">
-                    <h2>Location</h2>
-                    <LocationMap location={location} />
-                    <p>{location && location.address ? location.address : 'Address not available'}</p>
 
-                    <h2>Hours</h2>
-                    <HoursList hours={hours} />
-
-                    <h2>Contact</h2>
+                <aside className="benefit-program-sidebar">
+                    <h2>Get started</h2>
+                    {program.apply_url ? (
+                        <p><a className="benefit-program-apply" href={program.apply_url} target="_blank" rel="noreferrer">Start on the official site</a></p>
+                    ) : (
+                        <p>There is nothing to apply for. Use your EBT card where this program is offered.</p>
+                    )}
                     <ul className="benefit-program-contact">
-                        <li>
-                            Website:{' '}
-                            {program.website ? (
-                                <a href={program.website} target="_blank" rel="noreferrer">{program.website}</a>
-                            ) : 'Not available'}
-                        </li>
-                        <li>
-                            Phone:{' '}
-                            {program.phone ? <a href={'tel:' + program.phone}>{program.phone}</a> : 'Not available'}
-                        </li>
-                        <li>
-                            Email:{' '}
-                            {program.email ? <a href={'mailto:' + program.email}>{program.email}</a> : 'Not available'}
-                        </li>
+                        <li>Phone: {program.phone ? <a href={'tel:' + program.phone}>{program.phone}</a> : 'Not available'}</li>
+                        <li>Email: {program.email ? <a href={'mailto:' + program.email}>{program.email}</a> : 'Not available'}</li>
+                        <li>Website: {program.website ? <a href={program.website} target="_blank" rel="noreferrer">Official page</a> : 'Not available'}</li>
                     </ul>
-                </div>
+
+                    {location && (
+                        <>
+                            <h2>{location.searchable ? 'Visit in person' : 'Mailing address'}</h2>
+                            <p>{location.name}<br />{location.address || 'Address not available'}</p>
+                            {location.searchable && <LocationMap location={location} />}
+                            {location.searchable && <HoursList hours={hours} />}
+                        </>
+                    )}
+                </aside>
             </div>
+
+            {program.info_checked_on && (
+                <p className="benefit-program-checked">
+                    Information checked on {formatDate(program.info_checked_on)}. Programs change, so confirm the details on the official page before you apply.
+                </p>
+            )}
         </main>
     );
 }
 
+function MethodList({ methods }) {
+    if (!methods || methods.length === 0) {
+        return null;
+    }
+    return (
+        <ul className="benefit-program-methods" aria-label="Ways to apply">
+            {methods.map((method) => <li key={method}>{METHOD_LABELS[method] || method}</li>)}
+        </ul>
+    );
+}
+
+//A checklist people can tick off. Ticks are saved in this browser, so they are still there next visit.
+function DocumentChecklist({ programId, documents }) {
+    const [checked, setChecked] = useState(() => loadCheckedDocuments(programId));
+
+    if (!documents || documents.length === 0) {
+        return <p>Not available</p>;
+    }
+
+    function toggle(doc) {
+        let newChecked = [...checked, doc];
+        if (checked.includes(doc)) {
+            newChecked = checked.filter((item) => item !== doc);
+        }
+        setChecked(newChecked);
+        saveCheckedDocuments(programId, newChecked);
+    }
+
+    const readyCount = documents.filter((doc) => checked.includes(doc)).length;
+
+    return (
+        <>
+            <ul className="benefit-program-documents">
+                {documents.map((doc) => (
+                    <li key={doc}>
+                        <label>
+                            <input type="checkbox" checked={checked.includes(doc)} onChange={() => toggle(doc)} />
+                            {doc}
+                        </label>
+                    </li>
+                ))}
+            </ul>
+            <p aria-live="polite">{readyCount} of {documents.length} ready</p>
+        </>
+    );
+}
+
 function LocationMap({ location }) {
-    const hasPlace = location && typeof location.latitude === 'number' && typeof location.longitude === 'number';
+    const hasPlace = typeof location.latitude === 'number' && typeof location.longitude === 'number';
     if (!hasPlace) {
-        return <p>Map not available</p>;
+        return null;
     }
 
     const place = { id: location.id, name: location.name, address: location.address, lat: location.latitude, lng: location.longitude };
@@ -117,7 +191,7 @@ function LocationMap({ location }) {
 
     return (
         <div>
-            <div className="benefit-program-map" onClick={() => window.open(googleMapsUrl, '_blank', 'noreferrer')}>
+            <div className="benefit-program-map">
                 <ResourceMap center={place} results={[place]} />
             </div>
             <p><a href={googleMapsUrl} target="_blank" rel="noreferrer">Open in Google Maps</a></p>
@@ -127,7 +201,7 @@ function LocationMap({ location }) {
 
 function HoursList({ hours }) {
     if (hours.length === 0) {
-        return <p>Not available</p>;
+        return <p>Hours not available</p>;
     }
     return (
         <ul className="benefit-program-hours">
@@ -146,18 +220,18 @@ function HoursList({ hours }) {
 function formatTime(time) {
     const hour = Number(time.slice(0, 2));
     const minutes = time.slice(3, 5);
-
     let suffix = 'AM';
-
     if (hour >= 12) {
         suffix = 'PM';
     }
-
     let hour12 = hour % 12;
-
     if (hour12 === 0) {
         hour12 = 12;
     }
-    
     return hour12 + ':' + minutes + ' ' + suffix;
+}
+
+function formatDate(text) {
+    const [year, month, day] = text.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
