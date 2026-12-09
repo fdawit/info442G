@@ -253,9 +253,20 @@ input[type="checkbox"], input[type="radio"] {
  min-height: 56px;
 }
 
+.food-search-home .food-search-controls {
+ text-align: left;
+}
+
+.food-search-home .food-search-row select {
+ min-height: 56px;
+}
+
+.food-search-row .zip-search label {
+ font-size: 0.9rem;
+}
 
 .search-hint {
- color: var(--muted);
+ color: var(--text);
 }
 
 

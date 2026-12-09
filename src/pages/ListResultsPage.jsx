@@ -111,8 +111,10 @@ export default function ListResultsPage() {
                         </div>
                     )}
                 </div>
-                <FilterPanel appliedType={foodType} appliedDay={day} onApply={handleApplyFilters}
-                    searchZip={searchedZip} isOpen={filtersOpen} onToggle={handleToggleFilters} showHeader={!hasValidZip} />
+                {hasValidZip && (
+                    <FilterPanel appliedType={foodType} appliedDay={day} onApply={handleApplyFilters}
+                        searchZip={searchedZip} isOpen={filtersOpen} onToggle={handleToggleFilters} showHeader={false} />
+                )}
             </div>
 
             {hasValidZip && (
