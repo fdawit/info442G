@@ -1,20 +1,85 @@
-/* Layout for the program page */
+/* Layout for the program page (an application guide) */
 
-.benefit-program-photo {
-  display: block;
-  width: 100%;
-  max-width: 640px;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  margin: 12px 0;
+.benefit-program-org {
+  font-weight: 600;
+}
+
+.benefit-program-lead {
+  max-width: 720px;
+  font-size: 18px;
+}
+
+.benefit-program-note {
+  max-width: 720px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--accent);
+  background: var(--stone);
+  border-radius: var(--radius-input);
+}
+
+.benefit-program-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.benefit-program-methods li {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--cream);
+}
+
+.benefit-program-steps li {
+  margin-bottom: 10px;
+}
+
+.benefit-program-documents {
+  padding: 0;
+  list-style: none;
+}
+
+.benefit-program-documents label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--stone);
+}
+
+.benefit-program-documents input {
+  margin: 3px 0 0;
+}
+
+.benefit-program-apply {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+}
+
+.benefit-program-apply:hover {
+  background: var(--accent-dark);
 }
 
 .benefit-program-map {
   max-width: 640px;
-  cursor: pointer;
 }
 
 .benefit-program-contact, .benefit-program-hours {
   padding-left: 0;
   list-style: none;
+}
+
+.benefit-program-checked {
+  margin-top: 40px;
+  font-size: 14px;
 }

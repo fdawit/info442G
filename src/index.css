@@ -494,7 +494,7 @@ input[type="checkbox"], input[type="radio"] {
 
 
 .benefits-check-page > p {
- color: var(--muted);
+ color: var(--text);
 }
 
 

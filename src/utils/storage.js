@@ -44,3 +44,23 @@ export function getRememberedZip() {
     return '';
   }
 }
+
+export function loadCheckedDocuments(programId) {
+  try {
+    const text = localStorage.getItem('benefitDocuments-' + programId);
+    if (text) {
+      return JSON.parse(text);
+    }
+  } catch {
+    // storage blocked or damaged: start with nothing ticked
+  }
+  return [];
+}
+
+export function saveCheckedDocuments(programId, checked) {
+  try {
+    localStorage.setItem('benefitDocuments-' + programId, JSON.stringify(checked));
+  } catch {
+    // storage blocked: the ticks just won't be remembered
+  }
+}

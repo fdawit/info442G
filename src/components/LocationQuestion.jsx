@@ -37,10 +37,11 @@ export default function LocationQuestion({ question, value, message, onChange, o
     return (
         <fieldset className="choice-question">
             <legend>{question.text}</legend>
+            <p>We use this for programs that are only for Seattle or King County, and to show the closest office.</p>
 
-            <label htmlFor="q2-zip">ZIP code</label>
+            <label htmlFor="home-zip">ZIP code</label>
             <input
-                id="q2-zip"
+                id="home-zip"
                 type="text"
                 inputMode="numeric"
                 value={zipText}
@@ -49,7 +50,7 @@ export default function LocationQuestion({ question, value, message, onChange, o
             />
 
             <button type="button" onClick={handleUseLocation}>Use my location</button>
-            <button type="button" onClick={onSkip}>Skip</button>
+            <button type="button" onClick={onSkip}>Skip and see my results</button>
 
             {message && <p className="zip-search-error" role="alert">{message}</p>}
         </fieldset>

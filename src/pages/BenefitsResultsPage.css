@@ -1,27 +1,74 @@
-/* Layout for the benefits results */
+/* Layout for the benefits plan */
 
-.benefit-results {
+.benefit-plan {
+  max-width: 960px;
+}
+
+.benefit-plan-summary {
+  font-size: 20px;
+}
+
+.benefit-plan section {
+  margin-top: 40px;
+}
+
+/* The Start here card stands out with a green edge */
+.benefit-plan-start .benefit-plan-card {
+  border-left: 6px solid var(--accent);
+}
+
+.benefit-plan-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.benefit-card-link {
+.benefit-plan-list > li {
+  min-width: 0;
+}
+
+.benefit-plan-card {
   display: block;
   height: 100%;
+  padding: 24px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  background: var(--cream);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: break-word;
 }
 
-.benefit-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin: 12px 0;
+.benefit-plan-card:hover {
+  box-shadow: 0 0 0 2px var(--accent), var(--shadow-card);
 }
 
-.end-of-list {
-  height: 1px;
+.benefit-plan-card h3 {
+  margin-top: 0;
+}
+
+.benefit-plan-reasons {
+  padding-left: 20px;
+  color: var(--forest);
+}
+
+.benefit-plan-meta {
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+
+.benefit-plan-no {
+  margin-top: 40px;
+}
+
+.benefit-plan-no summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.benefit-plan-retake {
+  margin-top: 40px;
 }

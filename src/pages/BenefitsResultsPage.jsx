@@ -1,20 +1,13 @@
 //The Benefits Eligibility Results List page
-//Shows the programs that fit the user's questionnaire answers as cards
-//ZIP search, sorting, and filters all live in the page address, so Back to results on a program page will return ot the same list
+//Programs are grouped into Start here, likely, maybe, already have, and probably not
 
-import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import ZipSearchBar from '../components/ZipSearchBar';
-import SortMenu from '../components/SortMenu';
-import ResourceCard from '../components/ResourceCard';
-import BenefitFilters from '../components/BenefitFilters';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { loadSavedAnswers } from '../utils/storage';
-import { searchBenefits } from '../services/benefits';
-import { selectBenefits, CATEGORY_OPTIONS, isValidDistance } from '../utils/benefitLogic';
-import { answerTags, isEligible, startingZip } from '../utils/benefitMatching';
+import { loadAllPrograms } from '../services/benefits';
+import { buildPlan, startingZip } from '../utils/benefitMatching';
+import { METHOD_LABELS } from '../data/applyMethods';
 import './BenefitsResultsPage.css';
-
-const PAGE_SIZE = 10;
 
 export default function BenefitsResultsPage() {
     const saved = loadSavedAnswers();
@@ -22,174 +15,154 @@ export default function BenefitsResultsPage() {
     if (!saved) {
         return (
             <main>
-                <h1>Benefits Eligibility Results</h1>
+                <h1>Your benefits plan</h1>
                 <p role="alert">Your questionnaire answers have expired.</p>
                 <p><Link to="/benefits-check">Retake the eligibility check</Link></p>
             </main>
         );
     }
-    return <ResultsList saved={saved} />;
+    return <Plan answers={saved.answers} incomeAvailable={saved.incomeAvailable} />;
 }
 
-function ResultsList({ saved }) {
-    const answers = saved.answers;
-    const [searchParams, setSearchParams] = useSearchParams();
-
-    let zip = startingZip(answers);
-    if (searchParams.has('zip')) {
-        zip = searchParams.get('zip');
-    }
-    const category = searchParams.get('category') || 'all';
-    const day = searchParams.get('day') || '';
-    let sortBy = searchParams.get('sort');
-    if (sortBy !== 'relevance') {
-        sortBy = 'distance';
-    }
-
+function Plan({ answers, incomeAvailable }) {
     const [response, setResponse] = useState(null);
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-    const endOfListRef = useRef(null);
 
     useEffect(() => {
         let active = true;
-        searchBenefits(zip)
-            .then((result) => {
+        loadAllPrograms()
+            .then((programs) => {
                 if (active) {
-                setResponse({ zip: zip, result: result });
+                    setResponse({ programs: programs });
                 }
             })
             .catch(() => {
                 if (active) {
-                setResponse({ zip: zip, failed: true });
+                    setResponse({ failed: true });
                 }
             });
         return () => {
             active = false;
         };
-    }, [zip]);
+    }, []);
 
-    const loading = !response || response.zip !== zip;
-    const failed = !loading && response.failed;
-
-    let fitting = [];
-    let results = [];
-    if (!loading && !failed) {
-        const data = response.result.data;
-        const eligibleData = { ...data, programs: data.programs.filter((p) => isEligible(p, answers)) };
-        const preferences = answerTags(answers);
-        fitting = selectBenefits(eligibleData, { category: 'all', weekday: '', time: '', sortBy, preferences }, {});
-        results = selectBenefits(
-            eligibleData,
-            { category: category, weekday: day, time: '', sortBy: sortBy, preferences: preferences },
-            response.result.distances
-        );
+    if (!response) {
+        return <main><h1>Your benefits plan</h1><p>Loading...</p></main>;
+    }
+    if (response.failed) {
+        return <main><h1>Your benefits plan</h1><p role="alert">Unable to load benefit programs. Please try again.</p></main>;
     }
 
-    useEffect(() => {
-        const endOfList = endOfListRef.current;
-        if (!endOfList) {
-            return;
-        }
-        const observer = new IntersectionObserver((entries) => {
-            if (entries[0].isIntersecting) {
-                setVisibleCount((count) => count + PAGE_SIZE);
-            }
-        });
-        observer.observe(endOfList);
-        return () => observer.disconnect();
-    }, [results.length, visibleCount]);
+    const plan = buildPlan(response.programs, answers);
+    const zip = startingZip(answers);
+    const query = zip ? '?zip=' + zip : '';
+    const count = (plan.start ? 1 : 0) + plan.likely.length + plan.maybe.length;
 
-    function updateAddress(changes) {
-        const parameters = new URLSearchParams(searchParams);
-        for (const key of Object.keys(changes)) {
-            parameters.set(key, changes[key]);
-        }
-        setSearchParams(parameters);
-        setVisibleCount(PAGE_SIZE);
+    let unlocks = [];
+    if (plan.start) {
+        unlocks = response.programs.filter((program) => program.unlocked_by === plan.start.program.id).map((program) => program.name);
     }
 
-    const shown = results.slice(0, visibleCount);
+    let summary = 'You may qualify for ' + count + ' programs.';
+    if (count === 1) {
+        summary = 'You may qualify for 1 program.';
+    }
+    if (count === 0) {
+        summary = 'None of our programs look like a fit from your answers. Rules have exceptions, so you can still look at the list below.';
+    }
 
     return (
-        <main>
-            <h1>Benefits Eligibility Results</h1>
+        <main className="benefit-plan">
+            <h1>Your benefits plan</h1>
+            {!incomeAvailable && <p role="alert">Income rules could not load, so these results are general.</p>}
+            <p className="benefit-plan-summary">{summary}</p>
+            <p>Need food today? <Link to={'/' + query}>Find food banks and meal sites near you</Link></p>
 
-            {!saved.incomeAvailable && <p role="alert">Income rules could not load, so these results are general.</p>}
-            
-            <div className="benefit-search-controls">
-                <ZipSearchBar
-                    key={zip}
-                    id="benefits-zip"
-                    initialZip={zip}
-                    onSearch={(newZip) => updateAddress({ zip: newZip })}
-                />
+            {plan.start && (
+                <section className="benefit-plan-start">
+                    <h2>Start here</h2>
+                    <PlanCard item={plan.start} query={query} />
+                    {unlocks.length > 0 && (
+                        <p>Getting {plan.start.program.name} also helps you qualify for {listNames(unlocks)}.</p>
+                    )}
+                </section>
+            )}
 
-                <BenefitFilters
-                    key={category + '|' + day}
-                    appliedCategory={category}
-                    appliedDay={day}
-                    onApply={(newCategory, newDay) => updateAddress({ category: newCategory, day: newDay })}
-                />
+            <PlanSection title="You likely qualify" items={plan.likely} query={query} />
+            <PlanSection
+                title="You might qualify"
+                intro="We need more information to be sure. Open a program to see who it is for."
+                items={plan.maybe}
+                query={query}
+            />
 
-                <SortMenu value={sortBy} onChange={(newSort) => updateAddress({ sort: newSort })} />
-            </div>
-
-            {loading && <p>Loading...</p>}
-            {failed && <p role="alert">Unable to load eligibility results. Please try again.</p>}
-            
-            {!loading && !failed && (
+            {plan.have.length > 0 && (
                 <section>
-                    <h2>{zip ? 'Programs near ' + zip : 'Programs everywhere'}</h2>
-                    <p>
-                        {results.length} {results.length === 1 ? 'program' : 'programs'} found.</p>
+                    <h2>You already get</h2>
+                    <ul>
+                        {plan.have.map((item) => (
+                            <li key={item.program.id}><Link to={'/benefits/' + item.program.id + query}>{item.program.name}</Link></li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
-                    {fitting.length === 0 && (
-                        <>
-                            <p>No programs match your answers.</p>
-                            <p><Link to="/benefits-check">Retake the eligibility check</Link></p>
-                        </>
-                    )}
-
-                    {fitting.length > 0 && results.length === 0 && (
-                        <p>No programs match these filters. Please choose a different filter.</p>
-                    )}
-
-                    <ul className="benefit-results">
-                        {shown.map((program) => (
-                            <li key={program.id}>
-                                <BenefitCard program={program} query={searchParams.toString()} />
+            {plan.no.length > 0 && (
+                <details className="benefit-plan-no">
+                    <summary>Probably not for you ({plan.no.length})</summary>
+                    <ul>
+                        {plan.no.map((item) => (
+                            <li key={item.program.id}>
+                                <Link to={'/benefits/' + item.program.id + query}>{item.program.name}</Link>: {item.reasons[0]}
                             </li>
                         ))}
                     </ul>
-
-                    {visibleCount < results.length && <div ref={endOfListRef} className="end-of-list" />}
-                </section>
+                </details>
             )}
+
+            <p className="benefit-plan-retake"><Link to="/benefits-check">Change my answers</Link></p>
         </main>
     );
 }
 
-function BenefitCard({ program, query }) {
-    const nearest = program.locations[0];
-    const category = CATEGORY_OPTIONS.find((option) => option.value === program.category);
-    
-    let distance = 'Distance not available';
-    if (isValidDistance(program.distanceMeters)) {
-        distance = (program.distanceMeters / 1609.344).toFixed(1) + ' mi walk';
+function PlanSection({ title, intro, items, query }) {
+    if (items.length === 0) {
+        return null;
     }
+    return (
+        <section>
+            <h2>{title}</h2>
+            {intro && <p>{intro}</p>}
+            <ul className="benefit-plan-list">
+                {items.map((item) => (
+                    <li key={item.program.id}><PlanCard item={item} query={query} /></li>
+                ))}
+            </ul>
+        </section>
+    );
+}
 
-    const link = '/benefits/' + encodeURIComponent(program.id) + '?location=' + encodeURIComponent(nearest.id) + '&' + query;
+
+function PlanCard({ item, query }) {
+    const program = item.program;
+    const methods = (program.apply_methods || []).map((method) => METHOD_LABELS[method] || method);
 
     return (
-        <Link to={link} className="benefit-card-link">
-            <ResourceCard
-                name={program.name}
-                category={category ? category.label : ''}
-                address={nearest.address}
-                photo={null}
-            >
-                <p>{distance}</p>
-            </ResourceCard>
+        <Link to={'/benefits/' + program.id + query} className="benefit-plan-card">
+            <h3>{program.name}</h3>
+            <p>{program.benefit_value || program.description}</p>
+            <ul className="benefit-plan-reasons">
+                {item.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+            </ul>
+            {methods.length > 0 && <p className="benefit-plan-meta">How to apply: {methods.join(', ')}</p>}
+            {program.time_to_apply && <p className="benefit-plan-meta">{program.time_to_apply}</p>}
+            {program.apply_window && <p className="benefit-plan-meta">{program.apply_window}</p>}
         </Link>
     );
+}
+
+function listNames(names) {
+    if (names.length === 1) {
+        return names[0];
+    }
+    return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
 }
