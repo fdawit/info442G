@@ -6,17 +6,10 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import ResourceMap from '../components/ResourceMap';
 import { loadProgramDetails } from '../services/benefits';
 import { loadCheckedDocuments, saveCheckedDocuments } from '../utils/storage';
+import { METHOD_LABELS } from '../data/applyMethods';
 import './BenefitProgramPage.css';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-const METHOD_LABELS = {
-    online: 'Online',
-    phone: 'By phone',
-    in_person: 'In person',
-    mail: 'By mail',
-    none_needed: 'Nothing to apply for',
-};
 
 const PROGRAM_NAMES = {
     basic_food: 'Basic Food (SNAP/EBT)',

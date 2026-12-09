@@ -75,6 +75,12 @@ export async function loadBenefits(zip) {
   return data;
 }
 
+export async function loadAllPrograms() {
+  const result = await getSupabase().from("benefit_programs")
+    .select("*").order("name");
+  return getRows(result);
+}
+
 export async function searchBenefits(input) {
   const zip = input.trim();
   

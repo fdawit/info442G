@@ -1,16 +1,17 @@
-//Works out the four income ranges from the household size info gathered in Q5
+//Works out the four income ranges from the household size info gathered in Q1
 
 import { POVERTY_GUIDELINES } from '../data/povertyGuidelines';
+import { PREFER_NOT_TO_SAY } from '../data/questions';
 
 export function hasIncomeFigures() {
   return Object.keys(POVERTY_GUIDELINES).length === 8;
 }
 
-function householdSize(q5Answer) {
-  if (q5Answer === '8 or more') {
+function householdSize(sizeAnswer) {
+  if (sizeAnswer === '8 or more') {
     return 8;
   }
-  return Number(q5Answer);
+  return Number(sizeAnswer);
 }
 
 export function monthlyLimit(size, percent) {
@@ -23,8 +24,8 @@ function dollars(amount) {
 }
 
 //A = under 130%, B = 130% to 185%, C = 185% to 200%, D = over 200%
-export function getIncomeOptions(q5Answer) {
-  const size = householdSize(q5Answer);
+export function getIncomeOptions(sizeAnswer) {
+  const size = householdSize(sizeAnswer);
   if (!POVERTY_GUIDELINES[size]) {
     return [];
   }
@@ -36,5 +37,6 @@ export function getIncomeOptions(q5Answer) {
     { value: 'B', label: dollars(at130) + ' to ' + dollars(at185) + ' a month' },
     { value: 'C', label: dollars(at185) + ' to ' + dollars(at200) + ' a month' },
     { value: 'D', label: 'Over ' + dollars(at200) + ' a month' },
+    { value: PREFER_NOT_TO_SAY, label: 'Prefer not to say' },
   ];
 }
