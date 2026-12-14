@@ -18,6 +18,7 @@ export default function BenefitsCheckPage() {
   const [answers, setAnswers] = useState({});
   const [current, setCurrent] = useState(1);
   const [zipMessage, setZipMessage] = useState('');
+  const [choiceMessage, setChoiceMessage] = useState('');
 
   useEffect(() => {
     clearSavedAnswers();
@@ -36,6 +37,7 @@ export default function BenefitsCheckPage() {
       delete newAnswers[2];
     }
     setAnswers(newAnswers);
+    setChoiceMessage('');
   }
 
   function goTo(number) {
@@ -44,6 +46,7 @@ export default function BenefitsCheckPage() {
       setAnswers({ ...answers, [WHERE_QUESTION]: { zip: rememberedZip } });
     }
     setZipMessage('');
+    setChoiceMessage('');
     setCurrent(number);
   }
 
@@ -53,6 +56,10 @@ export default function BenefitsCheckPage() {
   }
 
   function handleNext() {
+    if (!answered) {
+      setChoiceMessage('Please choose and answer to continue.');
+      return;
+    }
     goTo(path[position + 1]);
   }
 
@@ -61,6 +68,10 @@ export default function BenefitsCheckPage() {
   }
 
   function handleSubmit() {
+    if (!answered) {
+      setZipMessage('Enter a ZIP code, use your location, or choose Skip.');
+      return;
+    }
     const where = answers[WHERE_QUESTION];
     if (where && where.zip !== undefined && !isFiveDigits(where.zip.trim())) {
       setZipMessage('Please enter 5-digit zip code.');
@@ -105,13 +116,14 @@ export default function BenefitsCheckPage() {
           />
         )}
       </div>
-
+      
+      {choiceMessage && <p className="zip-search-error" role="alert">{choiceMessage}</p>}
       <div className="question-buttons">
         <button type="button" onClick={handlePrevious} disabled={position === 0}>Previous</button>
         {isLast ? (
-          <button type="button" onClick={handleSubmit} disabled={!answered}>See my results</button>
+          <button type="button" onClick={handleSubmit}>See my results</button>
         ) : (
-          <button type="button" onClick={handleNext} disabled={!answered}>Next</button>
+          <button type="button" onClick={handleNext}>Next</button>
         )}
       </div>
     </main>
