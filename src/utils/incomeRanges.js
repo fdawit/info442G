@@ -24,6 +24,7 @@ function dollars(amount) {
 }
 
 //A = under 130%, B = 130% to 185%, C = 185% to 200%, D = over 200%
+//Each range includes its top amount and starts $1 above the range before it so that every income figure can fit inside exactly one range
 export function getIncomeOptions(sizeAnswer) {
   const size = householdSize(sizeAnswer);
   if (!POVERTY_GUIDELINES[size]) {
@@ -33,9 +34,9 @@ export function getIncomeOptions(sizeAnswer) {
   const at185 = monthlyLimit(size, 185);
   const at200 = monthlyLimit(size, 200);
   return [
-    { value: 'A', label: 'Under ' + dollars(at130) + ' a month' },
-    { value: 'B', label: dollars(at130) + ' to ' + dollars(at185) + ' a month' },
-    { value: 'C', label: dollars(at185) + ' to ' + dollars(at200) + ' a month' },
+    { value: 'A', label: dollars(at130) + ' or less a month' },
+    { value: 'B', label: dollars(at130 + 1) + ' to ' + dollars(at185) + ' a month' },
+    { value: 'C', label: dollars(at185 + 1) + ' to ' + dollars(at200) + ' a month' },
     { value: 'D', label: 'Over ' + dollars(at200) + ' a month' },
     { value: PREFER_NOT_TO_SAY, label: 'Prefer not to say' },
   ];
