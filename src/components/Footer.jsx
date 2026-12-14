@@ -41,7 +41,7 @@ export default function Footer() {
           <ul>
             {USEFUL_LINKS.map((link) => (
               <li key={link.url}>
-                <a href={link.url} target="_blank">
+                <a href={link.url} target="_blank" rel="noreferrer">
                   {link.label}
                 </a>
               </li>
