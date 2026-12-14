@@ -46,6 +46,10 @@ export function hasResourceCoordinates(point) {
     point.lng >= -180 && point.lng <= 180;
 }
 
+export function hasZipCenter(zip) {
+  return hasResourceCoordinates(ZIP_CENTERS[zip]);
+}
+
 function compareDistances(first, second) {
   const firstIsValid = Number.isFinite(first) && first >= 0;
   const secondIsValid = Number.isFinite(second) && second >= 0;

@@ -4,7 +4,6 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { isFiveDigits } from '../services/foodResources'
-import { rememberZip } from '../utils/storage';
 import './ZipSearchBar.css'
 
 export default function ZipSearchBar({ id = 'zip-input', initialZip = '', onSearch }) {
@@ -24,9 +23,8 @@ export default function ZipSearchBar({ id = 'zip-input', initialZip = '', onSear
         setZipText(text);
 
         if (isFiveDigits(text.trim())) {
-        setError('');
-        rememberZip(text.trim());
-        onSearch(text.trim());
+            setError('');
+            onSearch(text.trim());
         }
     }
 
@@ -39,9 +37,8 @@ export default function ZipSearchBar({ id = 'zip-input', initialZip = '', onSear
             return;
         }
 
-        setError('')
-        rememberZip(zip);
-        onSearch(zip)
+        setError('');
+        onSearch(zip);
     }
 
     return (
