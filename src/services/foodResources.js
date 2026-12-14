@@ -6,6 +6,12 @@
 import ZIP_CENTERS from '../data/zipCenters.json'
 const API_URL = 'https://data.seattle.gov/resource/kkzf-ntnu.json?$select=*,:id';
 
+export const FOOD_TYPES = [
+    { value: 'All Food', label: 'All' },
+    { value: 'Raw Food', label: 'Food Bank (groceries)' },
+    { value: 'Cooked Food', label: 'Meal' }
+];
+
 export async function loadResources() {
     const response = await fetch(API_URL);
 
@@ -38,6 +44,10 @@ export function hasResourceCoordinates(point) {
   return Number.isFinite(point.lat) && Number.isFinite(point.lng) &&
     point.lat >= -90 && point.lat <= 90 &&
     point.lng >= -180 && point.lng <= 180;
+}
+
+export function hasZipCenter(zip) {
+  return hasResourceCoordinates(ZIP_CENTERS[zip]);
 }
 
 function compareDistances(first, second) {

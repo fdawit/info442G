@@ -5,7 +5,8 @@ import FilterPanel from '../components/FilterPanel';
 import SortMenu from '../components/SortMenu';
 import ResourceCard from '../components/ResourceCard';
 import ResourceMap from '../components/ResourceMap';
-import { loadResources, findNearZip, applyFilters, addDistances, sortByDistance, sortByRelevance, isFiveDigits } from '../services/foodResources';
+import { FOOD_TYPES, hasZipCenter, loadResources, findNearZip, applyFilters, addDistances, sortByDistance, sortByRelevance, isFiveDigits } from '../services/foodResources';
+import { rememberZip } from '../utils/storage';
 import './ListResultsPage.css';
 
 
@@ -18,10 +19,9 @@ export default function ListResultsPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const searchedZip = (searchParams.get('zip') || '').trim();
     const hasValidZip = isFiveDigits(searchedZip);
-    let foodType = searchParams.get('type');
-    if (foodType !== 'Raw Food' && foodType !== 'Cooked Food') {
-        foodType = 'All Food';
-    }
+    const typeParam = searchParams.get('type');
+    const foodOption = FOOD_TYPES.find((option) => option.value === typeParam) || FOOD_TYPES[0];
+    const foodType = foodOption.value;
     let day = searchParams.get('day') || '';
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     if (days.indexOf(day) === -1) {
@@ -76,9 +76,12 @@ export default function ListResultsPage() {
         setFiltersOpen(!filtersOpen);
     }
 
+    const searchReady = hasValidZip && !loading && !loadError;
     let results = [];
-    if (hasValidZip) {
+    let outsideArea = false;
+    if (searchReady) {
         results = findNearZip(allResources, searchedZip, 3);
+        outsideArea = !hasZipCenter(searchedZip) && results.length === 0;
         results = applyFilters(results, foodType, day);
         addDistances(results, searchedZip);
         if (sortBy === 'distance') {
@@ -88,6 +91,12 @@ export default function ListResultsPage() {
         }
     }
 
+    const showResults = searchReady && !outsideArea;
+    useEffect(() => {
+        if (showResults) {
+            rememberZip(searchedZip);
+        }
+    }, [showResults, searchedZip]);
 
     let pageClass = "food-search-page";
     if (!searchedZip) {pageClass += " food-search-home";}
@@ -99,7 +108,7 @@ export default function ListResultsPage() {
 
             <div className="food-search-controls">
                 <div className="food-search-row">
-                    <ZipSearchBar key={searchedZip} id="page-zip" initialZip={searchedZip} onSearch={handleSearch} />
+                    <ZipSearchBar id="page-zip" initialZip={searchedZip} onSearch={handleSearch} />
                     {hasValidZip && (
                         <button className="food-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filter-options" onClick={handleToggleFilters}>Filters</button>
                     )}
@@ -119,7 +128,7 @@ export default function ListResultsPage() {
 
             {hasValidZip && (
                 <div className="food-applied-filters">
-                    <span>{foodType}</span>
+                    <span>{foodOption.label}</span>
                     {day && <span>{day}</span>}
                 </div>
             )}
@@ -127,12 +136,13 @@ export default function ListResultsPage() {
             {loading &&  <p>Loading...</p>}
             {loadError && <p role="alert">{loadError}</p>}
             {!loading && !loadError && searchedZip === '' && (<p className="search-hint">Enter a ZIP code to find food near you.</p>)}
-            {!loading && !loadError && hasValidZip && (
+            {outsideArea && <p role="alert">Neighborly only covers the Greater Seattle area for now.</p>}
+            {showResults && (
                 <p className="food-result-count">
                     {results.length} {results.length === 1 ? 'place' : 'places'} found.
                 </p>
             )}
-            {!loading && !loadError && hasValidZip && (
+            {showResults && (
                 <div className={isMapView ? "food-map-results" : "food-list-results"}>
                     <ResultsList results={results} selectedResource={selectedResource} searchQuery={searchParams.toString()} isMapView={isMapView} onSelect={setSelectedResource} />
                     {isMapView && <ResourceMap zip={searchedZip} results={results} onSelect={setSelectedResource} selectedResource={selectedResource} searchQuery={searchParams.toString()} />}

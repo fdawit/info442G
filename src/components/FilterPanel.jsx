@@ -3,8 +3,8 @@
 
 import { useState } from 'react';
 import Dropdown from './Dropdown';
+import { FOOD_TYPES } from '../services/foodResources';
 
-const FOOD_TYPES = [{value: 'All Food', label: 'All Food'}, {value: 'Raw Food', label: 'Raw Food'}, {value: 'Cooked Food', label: 'Cooked Food'},];
 const DAYS = [{ value: '', label: 'Any day' }, { value: 'Monday', label: 'Monday' }, { value: 'Tuesday', label: 'Tuesday' }, { value: 'Wednesday', label: 'Wednesday' }, { value: 'Thursday', label: 'Thursday' }, { value: 'Friday', label: 'Friday' }, { value: 'Saturday', label: 'Saturday' }, { value: 'Sunday', label: 'Sunday' },];
 
 export default function FilterPanel({
