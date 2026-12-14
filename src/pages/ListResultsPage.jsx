@@ -5,7 +5,7 @@ import FilterPanel from '../components/FilterPanel';
 import SortMenu from '../components/SortMenu';
 import ResourceCard from '../components/ResourceCard';
 import ResourceMap from '../components/ResourceMap';
-import { loadResources, findNearZip, applyFilters, addDistances, sortByDistance, sortByRelevance, isFiveDigits } from '../services/foodResources';
+import { FOOD_TYPES, loadResources, findNearZip, applyFilters, addDistances, sortByDistance, sortByRelevance, isFiveDigits } from '../services/foodResources';
 import './ListResultsPage.css';
 
 
@@ -18,10 +18,9 @@ export default function ListResultsPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const searchedZip = (searchParams.get('zip') || '').trim();
     const hasValidZip = isFiveDigits(searchedZip);
-    let foodType = searchParams.get('type');
-    if (foodType !== 'Raw Food' && foodType !== 'Cooked Food') {
-        foodType = 'All Food';
-    }
+    const typeParam = searchParams.get('type');
+    const foodOption = FOOD_TYPES.find((option) => option.value === typeParam) || FOOD_TYPES[0];
+    const foodType = foodOption.value;
     let day = searchParams.get('day') || '';
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     if (days.indexOf(day) === -1) {
@@ -119,7 +118,7 @@ export default function ListResultsPage() {
 
             {hasValidZip && (
                 <div className="food-applied-filters">
-                    <span>{foodType}</span>
+                    <span>{foodOption.label}</span>
                     {day && <span>{day}</span>}
                 </div>
             )}
