@@ -98,7 +98,7 @@ export default function ListResultsPage() {
 
             <div className="food-search-controls">
                 <div className="food-search-row">
-                    <ZipSearchBar key={searchedZip} id="page-zip" initialZip={searchedZip} onSearch={handleSearch} />
+                    <ZipSearchBar id="page-zip" initialZip={searchedZip} onSearch={handleSearch} />
                     {hasValidZip && (
                         <button className="food-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filter-options" onClick={handleToggleFilters}>Filters</button>
                     )}

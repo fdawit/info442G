@@ -2,13 +2,22 @@
 // Used in the navbar and on the search page
 
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { isFiveDigits } from '../services/foodResources'
 import { rememberZip } from '../utils/storage';
 import './ZipSearchBar.css'
 
 export default function ZipSearchBar({ id = 'zip-input', initialZip = '', onSearch }) {
+    const location = useLocation();
+    const [lastKey, setLastKey] = useState(location.key);
     const [zipText, setZipText] = useState(initialZip);
-    const [error, setError] =useState('');
+    const [error, setError] = useState('');
+
+    if (lastKey !== location.key) {
+        setLastKey(location.key);
+        setZipText(initialZip);
+        setError('');
+    }
 
     function handleChange(event) {
         const text = event.target.value;

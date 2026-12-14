@@ -7,6 +7,11 @@ import './NavBar.css';
 export default function NavBar() {
   const navigate = useNavigate();
   const location = useLocation();
+  let searchedZip = '';
+  if (location.pathname === '/' || location.pathname.startsWith('/resource-details/')) {
+    const parameters = new URLSearchParams(location.search);
+    searchedZip = (parameters.get('zip') || '').trim();
+  }
 
   function handleSearch(zip) {
     const address = '/?zip=' + zip;
@@ -26,7 +31,7 @@ export default function NavBar() {
           </ul>
         </nav>
 
-        <ZipSearchBar id="nav-zip" onSearch={handleSearch} />
+        <ZipSearchBar id="nav-zip" initialZip={searchedZip} onSearch={handleSearch} />
       </div>
     </header>
   );
